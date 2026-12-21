@@ -30,7 +30,7 @@ jobs:
           mkdir www
           rsync -a \
             --exclude='.git' --exclude='.github' --exclude='android' \
-            --exclude='node_modules' --exclude='www' \
+            --exclude='node_modules' --exclude='www' --exclude='recursos-apk' \
             --exclude='package.json' --exclude='package-lock.json' \
             --exclude='capacitor.config.json' --exclude='*.md' \
             ./ www/
@@ -44,6 +44,9 @@ jobs:
 
       - name: Crear el proyecto Android
         run: npx cap add android
+
+      - name: Generar el ícono y la pantalla de carga
+        run: npx --yes @capacitor/assets@3 generate --android --assetPath recursos-apk
 
       - name: Poner número de versión
         run: |
