@@ -1,1 +1,79 @@
+name: Construir APK
 
+# Se ejecuta solo cuando vos lo pedís: pestaña Actions -> "Construir APK" -> Run workflow
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Copiar la web a la carpeta www
+        run: |
+          mkdir www
+          rsync -a \
+            --exclude='.git' --exclude='.github' --exclude='android' \
+            --exclude='node_modules' --exclude='www' \
+            --exclude='package.json' --exclude='package-lock.json' \
+            --exclude='capacitor.config.json' --exclude='*.md' \
+            ./ www/
+          # Dentro del APK no hace falta el service worker (los archivos ya viajan adentro)
+          find www \( -name 'sw.js' -o -name 'service-worker.js' \) -delete
+          echo "Archivos en www:"
+          ls -la www
+
+      - name: Instalar Capacitor
+        run: npm install
+
+      - name: Crear el proyecto Android
+        run: npx cap add android
+
+      - name: Poner número de versión
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      - name: Copiar la web al proyecto Android
+        run: npx cap sync android
+
+      - name: Aceptar licencias del SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Compilar el APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Guardar el APK como archivo de la ejecución
+        uses: actions/upload-artifact@v4
+        with:
+          name: calendario-comidas-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publicar el APK para descargarlo directo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk calendario-comidas.apk
+          gh release create "apk-${{ github.run_number }}" calendario-comidas.apk \
+            --title "APK n.º ${{ github.run_number }}" \
+            --notes "APK de prueba (debug). Descargalo e instalalo en el teléfono."
