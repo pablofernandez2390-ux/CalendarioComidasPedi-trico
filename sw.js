@@ -1,7 +1,7 @@
 // Service worker del Calendario de comidas.
 // Su alcance es solo la carpeta donde está este archivo (el repositorio de la app).
-const CACHE = 'calendario-comidas-v3';
-const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'iconos/icon-192.png', 'iconos/icon-512.png'];
+const CACHE = 'calendario-comidas-v4';
+const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));

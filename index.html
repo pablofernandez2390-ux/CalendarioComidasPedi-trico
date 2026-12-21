@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e07a3f">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="iconos/icon-192.png">
-<link rel="apple-touch-icon" href="iconos/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Comidas">
@@ -71,6 +71,16 @@ i.ok{background:var(--ok)}i.no{background:var(--bad)}i.nd{background:#ddd2c1}
 .tipos label{display:flex;align-items:center;gap:5px}
 details summary{cursor:pointer;font-weight:600;padding:6px 0}
 .disc{font-size:.8rem;color:var(--mut);margin-top:14px;text-align:center}
+nav:empty{display:none}
+body.ini-on{padding-bottom:0}
+.ini{min-height:calc(100vh - 28px);min-height:calc(100dvh - 28px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px 0}
+.ini svg{width:clamp(120px,34vw,168px);height:auto;filter:drop-shadow(0 8px 18px #e07a3f44)}
+.ini h1{font-size:clamp(1.6rem,6vw,2.2rem);margin:16px 0 4px}
+.ini .lema{color:var(--mut);max-width:30ch;margin:0 0 22px}
+.ini .hola{font-weight:700;color:var(--acc);margin:0 0 4px}
+.ini .go{width:100%;max-width:340px;min-height:56px;font-size:1.15rem;border-radius:14px}
+.ini .sec2{background:none;color:var(--mut);text-decoration:underline;min-height:44px;margin-top:8px}
+.ini .disc{max-width:34ch}
 </style>
 </head>
 <body>
@@ -124,7 +134,7 @@ const SUG=[
 ];
 
 /* ---------- Estado ---------- */
-let S, vista='hoy', cal=null, selDia=null;
+let S, vista='inicio', cal=null, selDia=null;
 function deSug(x){return {id:uid(),n:x.n,e:x.e,t:[...x.t],i:x.i,p:x.p}}
 function generar(s){
   const off={desayuno:0,almuerzo:0,merienda:1,cena:3};
@@ -285,6 +295,41 @@ function cardSlot(d,i,now){
     ${w2.length?`<div class="warn">⚠ Contiene: ${esc(w2.join(', '))} (alergia/intolerancia anotada)</div>`:''}
     ${sel}</div>`;
 }
+/* ---------- Pantalla de inicio ---------- */
+function logoSVG(){return `<svg viewBox="0 0 512 512" role="img" aria-label="Logo de Calendario de comidas"><rect width="512" height="512" rx="112" fill="#e07a3f"/><g>
+  <!-- argollas -->
+  <rect x="158" y="96" width="30" height="62" rx="15" fill="#fdf0e1"/>
+  <rect x="324" y="96" width="30" height="62" rx="15" fill="#fdf0e1"/>
+  <!-- hoja -->
+  <rect x="96" y="124" width="320" height="300" rx="40" fill="#ffffff"/>
+  <path d="M96 164a40 40 0 0 1 40-40h240a40 40 0 0 1 40 40v32H96z" fill="#3f8f6b"/>
+  <rect x="158" y="96" width="30" height="62" rx="15" fill="#fdf0e1"/>
+  <rect x="324" y="96" width="30" height="62" rx="15" fill="#fdf0e1"/>
+  <!-- plato -->
+  <circle cx="256" cy="308" r="78" fill="#fdf0e1" stroke="#e07a3f" stroke-width="10"/>
+  <circle cx="256" cy="308" r="52" fill="#ffffff" stroke="#eadfce" stroke-width="4"/>
+  <path d="M232 309l17 17 32-36" fill="none" stroke="#3f8f6b" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- tenedor -->
+  <g stroke="#7a7268" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M132 256v26M146 256v26M160 256v26"/>
+    <path d="M132 282q14 20 28 0"/>
+    <path d="M146 296v78"/>
+  </g>
+  <!-- cuchara -->
+  <ellipse cx="366" cy="272" rx="17" ry="26" fill="#7a7268"/>
+  <path d="M366 296v78" stroke="#7a7268" stroke-width="9" stroke-linecap="round"/>
+</g></svg>`;}
+V.inicio=function(){
+  const p=S.perfil||{},sinPerfil=!p.nombre;
+  return `<div class="ini">${logoSVG()}
+    <h1>Calendario de comidas</h1>
+    ${p.nombre?`<p class="hola">Seguimiento de ${esc(p.nombre)}</p>`:''}
+    <p class="lema">Organizá las 4 comidas del día y llevá el registro de cada una.</p>
+    ${sinPerfil
+      ?`<button class="go" onclick="ir('nino')">Registrar al niño o niña</button><button class="sec2" onclick="ir('hoy')">Entrar sin registrar</button>`
+      :`<button class="go" onclick="ir('hoy')">Comenzar</button><button class="sec2" onclick="ir('registro')">Ver el registro</button>`}
+    <div class="disc">Esta herramienta organiza la alimentación, pero no reemplaza el control médico pediátrico.</div></div>`;
+};
 V.hoy=function(){
   const now=new Date(),d=new Date(now.getFullYear(),now.getMonth(),now.getDate()),k=ymd(d),p=S.perfil;
   const hecho=SLOTS.filter(s=>S.reg[k]&&S.reg[k][s.k]&&S.reg[k][s.k].comio).length;
@@ -521,7 +566,8 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
 function render(){
   sellar();
   const tabs=[['hoy','📅','Hoy'],['semana','🗓️','Semana'],['repertorio','🍽️','Comidas'],['registro','📋','Registro'],['nino','🧒','Niño']];
-  document.getElementById('nav').innerHTML=tabs.map(t=>`<button class="${vista===t[0]?'on':''}" onclick="ir('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join('');
+  document.body.classList.toggle('ini-on',vista==='inicio');
+  document.getElementById('nav').innerHTML=vista==='inicio'?'':tabs.map(t=>`<button class="${vista===t[0]?'on':''}" onclick="ir('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join('');
   document.getElementById('main').innerHTML=V[vista]();
 }
 S=load();
